@@ -269,6 +269,7 @@ struct gl_ctx
 		float aspectRatio;
 		GLuint origFbo = 0;
 		float shiftX, shiftY;
+		bool stereo = false;	// contains both eyes side by side
 	} ofbo;
 
 	struct
@@ -319,6 +320,13 @@ struct gl_ctx
 };
 
 extern gl_ctx gl;
+
+// Side by side stereo output. Frames that can't be rendered in stereo are shown to both eyes.
+inline bool stereoOutput()
+{
+	return config::StereoMode == 1 && config::RendererType == RenderType::OpenGL
+			&& !config::Rotate90 && !gl.bogusBlitFramebuffer;
+}
 
 inline void GlVertexArray::bindVertexArray(GLuint vao)
 {

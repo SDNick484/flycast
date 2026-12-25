@@ -758,6 +758,35 @@ void writeFramebufferToVRAM()
 	glCheck();
 }
 
+static void presentStereo(GlFramebuffer *framebuffer)
+{
+#ifndef GLES2
+	// Each eye is letterboxed in its own half of the window
+	const int eyeWidth = settings.display.width / 2;
+	int dx = 0;
+	int dy = 0;
+	getWindowboxDimensions(eyeWidth, settings.display.height, gl.ofbo.aspectRatio, dx, dy, false);
+	const bool sideBySide = gl.ofbo.stereo && !gl.ofbo2.ready;
+	const int width = sideBySide ? framebuffer->getWidth() / 2 : framebuffer->getWidth();
+	const int height = framebuffer->getHeight();
+
+	framebuffer->bind(GL_READ_FRAMEBUFFER);
+	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, gl.ofbo.origFbo);
+	glcache.ClearColor(VO_BORDER_COL.red(), VO_BORDER_COL.green(), VO_BORDER_COL.blue(), 1.f);
+	glClear(GL_COLOR_BUFFER_BIT);
+	for (int eye = 0; eye < 2; eye++)
+	{
+		// shiftX is ignored since it would show a bit of the other eye
+		const int srcX = sideBySide ? eye * width : 0;
+		const int dstX = eye * eyeWidth;
+		glBlitFramebuffer(srcX, -gl.ofbo.shiftY, srcX + width, height - gl.ofbo.shiftY,
+				dstX + dx, settings.display.height - dy, dstX + eyeWidth - dx, dy,
+				GL_COLOR_BUFFER_BIT, config::LinearInterpolation ? GL_LINEAR : GL_NEAREST);
+	}
+	glBindFramebuffer(GL_FRAMEBUFFER, gl.ofbo.origFbo);
+#endif
+}
+
 bool OpenGLRenderer::renderLastFrame()
 {
 	GlFramebuffer *framebuffer = gl.ofbo2.ready ? gl.ofbo2.framebuffer.get() : gl.ofbo.framebuffer.get();
@@ -767,6 +796,10 @@ bool OpenGLRenderer::renderLastFrame()
 	int dx = 0;
 	int dy = 0;
 	glcache.Disable(GL_SCISSOR_TEST);
+	if (stereoOutput()) {
+		presentStereo(framebuffer);
+		return true;
+	}
 	getWindowboxDimensions(settings.display.width, settings.display.height, gl.ofbo.aspectRatio, dx, dy, config::Rotate90);
 
 	if (gl.bogusBlitFramebuffer || config::Rotate90)

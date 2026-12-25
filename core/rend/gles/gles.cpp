@@ -1099,12 +1099,43 @@ static void upload_vertex_indices()
 	glCheck();
 }
 
+static void setupStereoEye(int eye, int width, int height)
+{
+	const float separation = eye == 0 ? -config::StereoSeparation.get() : config::StereoSeparation.get();
+	gl.matrices.CalcMatrices(gl.rendContext, width, height);
+	gl.matrices.setStereoEye(eye * width, separation, config::StereoConvergence);
+	glViewport(eye * width, 0, width, height);
+
+	// Also used by shaders compiled while drawing this eye
+	ShaderUniforms.ndcMat = gl.matrices.GetNormalMatrix();
+	for (const auto& it : gl.shaders)
+	{
+		glcache.UseProgram(it.second.program);
+		glUniformMatrix4fv(it.second.ndcMat, 1, GL_FALSE, &ShaderUniforms.ndcMat[0][0]);
+	}
+	if (config::ModifierVolumes)
+	{
+		glcache.UseProgram(gl.modvol_shader.program);
+		glUniformMatrix4fv(gl.modvol_shader.ndcMat, 1, GL_FALSE, &ShaderUniforms.ndcMat[0][0]);
+		// Changed by drawSorted
+		glUniform1f(gl.modvol_shader.sp_ShaderColor, 1 - FPU_SHAD_SCALE.scale_factor / 256.f);
+		glcache.UseProgram(gl.n2ModVolShader.program);
+		glUniformMatrix4fv(gl.n2ModVolShader.ndcMat, 1, GL_FALSE, &ShaderUniforms.ndcMat[0][0]);
+	}
+
+	const Rect scissor = gl.matrices.getBaseScissor();
+	ShaderUniforms.base_clipping = { true, scissor.origin.x, scissor.origin.y, scissor.size.x, scissor.size.y };
+	// Restricted by DrawModVols
+	glcache.StencilMask(0xFF);
+}
+
 bool OpenGLRenderer::renderFrame(int width, int height)
 {
 	if (!config::EmulateFramebuffer)
 		initVideoRoutingFrameBuffer();
 	
 	bool is_rtt = gl.rendContext->isRTT;
+	const bool stereo = !is_rtt && !config::EmulateFramebuffer && stereoOutput();
 
 	float vtx_max_fZ = gl.rendContext->fZ_max;
 
@@ -1217,8 +1248,9 @@ bool OpenGLRenderer::renderFrame(int width, int height)
 			glViewport(0, 0, width, height);
 		}
 #else
-		if (init_output_framebuffer(width, height) == 0)
+		if (init_output_framebuffer(stereo ? width * 2 : width, height) == 0)
 			return false;
+		gl.ofbo.stereo = stereo;
 #endif
 	}
 
@@ -1273,7 +1305,16 @@ bool OpenGLRenderer::renderFrame(int width, int height)
 		glcache.Enable(GL_SCISSOR_TEST);
 	}
 
-	DrawStrips();
+	if (stereo)
+	{
+		for (int eye = 0; eye < 2; eye++)
+		{
+			setupStereoEye(eye, width, height);
+			DrawStrips();
+		}
+	}
+	else
+		DrawStrips();
 #ifdef LIBRETRO
 	if (!is_rtt && !config::EmulateFramebuffer)
 		postProcessor.render(glsm_get_current_framebuffer());
