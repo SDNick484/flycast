@@ -455,6 +455,9 @@ extern Option<int> ScreenStretching;	// in percent. 150 means stretch from 4/3 t
 extern Option<bool> Fog;
 extern Option<bool> FloatVMUs;
 extern Option<bool> Rotate90;
+extern Option<int> StereoMode;			// 0: off, 1: full side by side (OpenGL only)
+extern Option<float> StereoSeparation;	// eye offset in normalized device coordinates
+extern Option<float> StereoConvergence;	// W at screen depth, in game units
 extern Option<bool> PerStripSorting;
 extern Option<bool> DelayFrameSwapping;	// Delay swapping frame until FB_R_SOF matches FB_W_SOF
 extern Option<bool> WidescreenGameHacks;

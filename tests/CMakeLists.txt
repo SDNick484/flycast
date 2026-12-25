@@ -13,6 +13,7 @@ target_sources(${PROJECT_NAME} PRIVATE
         src/div32_test.cpp
         src/test_stubs.cpp
         src/serialize_test.cpp
+        src/StereoTest.cpp
         src/AicaArmTest.cpp
         src/Sh4InterpreterTest.cpp
         src/MmuTest.cpp

@@ -85,6 +85,9 @@ Option<int> ScreenStretching("rend.ScreenStretching", 100);
 Option<bool> Fog("rend.Fog", true);
 Option<bool> FloatVMUs("rend.FloatVMUs");
 Option<bool> Rotate90("rend.Rotate90");
+Option<int> StereoMode("rend.StereoMode", 0);
+Option<float> StereoSeparation("rend.StereoSeparation", 0.02f);
+Option<float> StereoConvergence("rend.StereoConvergence", 1.f);
 Option<bool> PerStripSorting("rend.PerStripSorting");
 #ifdef __APPLE__
 Option<bool> DelayFrameSwapping("rend.DelayFrameSwapping", false);

@@ -67,6 +67,9 @@ public:
 	}
 
 	void CalcMatrices(const rend_context *renderingContext, int width = 0, int height = 0);
+	// Move the view to one eye's part of a side by side framebuffer, starting at viewportX.
+	// x is shifted by separation * (1 - convergence / W). Call after CalcMatrices, which resets it.
+	void setStereoEye(int viewportX, float separation, float convergence);
 	Rect getBaseScissor() const;
 	TileClipping getTileClip(u32 val, Rect& clipRect);
 
@@ -77,6 +80,7 @@ private:
 
 	const rend_context *renderingContext = nullptr;
 	const bool directx;
+	int viewportX = 0;
 
 	glm::mat4 normalMatrix;
 	glm::mat4 viewportMatrix;

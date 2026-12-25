@@ -90,6 +90,7 @@ void TransformMatrix::CalcMatrices(const rend_context *renderingContext, int wid
 	glm::vec2 renderViewport = { width == 0 ? settings.display.width : width, height == 0 ? settings.display.height : height };
 	glm::vec2 dcViewport;
 	this->renderingContext = renderingContext;
+	viewportX = 0;
 
 	int w, h;
 	getPvrFramebufferSize(*renderingContext, w, h);
@@ -127,6 +128,16 @@ void TransformMatrix::CalcMatrices(const rend_context *renderingContext, int wid
 	viewportMatrix = vp_trans * normalMatrix;
 }
 
+void TransformMatrix::setStereoEye(int viewportX, float separation, float convergence)
+{
+	// The z component of the input position is 1/W so the shift is linear
+	normalMatrix[2][0] -= separation * convergence;
+	normalMatrix[3][0] += separation;
+	// Clipping rectangles move to the eye's viewport but have no depth
+	viewportMatrix = glm::translate(glm::vec3(viewportX, 0, 0)) * viewportMatrix;
+	this->viewportX = viewportX;
+}
+
 Rect TransformMatrix::intersectTileAndFBScissor() const
 {
 	// Framebuffer clipping is applied after scaling (SCALER_CTL).
@@ -150,7 +161,7 @@ Rect TransformMatrix::getBaseScissor() const
 	if (widescreen)
 	{
 		return Rect{
-			glm::ivec2(0, 0),
+			glm::ivec2(viewportX, 0),
 			glm::ivec2(renderingContext->framebufferWidth, renderingContext->framebufferHeight)
 		};
 	}
